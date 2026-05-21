@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Civic Sense — Gamified Portal</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cyan-500:#06b6d4;
+    --glass-bg:rgba(0,0,0,0.46);
+    --glass-border:rgba(255,255,255,0.06);
+    --glass-blur:8px;
+  }
+  html,body{height:100%;}
+  body{
+    margin:0;font-family:"Poppins",sans-serif;color:#eef2ff;
+    -webkit-font-smoothing:antialiased;min-height:100vh;
+    position:relative;overflow-y:auto;
+    background:linear-gradient(180deg,rgba(0,0,0,0.12),rgba(0,0,0,0.18));
+  }
+  .bg-photo{
+    position:fixed;inset:0;
+    background:url('https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=1600&q=80') center/cover no-repeat;
+    z-index:-4;filter:saturate(1.03) contrast(0.95) brightness(0.88);
+  }
+  .multi-gradient{
+    position:fixed;inset:0;z-index:-3;pointer-events:none;
+    background:linear-gradient(120deg,rgba(14,165,233,0.14) 0%,rgba(34,197,94,0.12) 40%,rgba(139,92,246,0.14) 80%);
+    background-size:400% 400%;mix-blend-mode:overlay;
+    animation:gradientFlow 20s ease infinite;
+  }
+  @keyframes gradientFlow{0%{background-position:0% 50%;}50%{background-position:100% 50%;}100%{background-position:0% 50%;}}
+  .vignette{position:fixed;inset:0;z-index:-2;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 40%,rgba(0,0,0,0.4) 100%);pointer-events:none;}
+  .glass{
+    background:var(--glass-bg);border:1px solid var(--glass-border);
+    backdrop-filter:blur(var(--glass-blur));border-radius:12px;
+    transition:transform .28s cubic-bezier(.2,.9,.2,1),box-shadow .28s ease,border-color .28s ease;
+  }
+  .glass:hover{transform:translateY(-4px);box-shadow:0 18px 42px rgba(2,6,23,0.5);border-color:rgba(255,255,255,0.10);}
+  nav{position:sticky;top:0;z-index:40;backdrop-filter:blur(6px);}
+  .nav-link{color:#e6eef8;opacity:.98;transition:color .18s ease,transform .18s ease;}
+  .nav-link:hover{color:var(--cyan-500);transform:translateY(-2px);}
+  .fade-in{animation:fadeIn .34s ease both;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  .btn-primary{
+    background:linear-gradient(90deg,var(--cyan-500),#6d28d9);
+    color:#fff;font-weight:700;padding:.5rem .9rem;border-radius:999px;
+    border:none;cursor:pointer;transition:transform .14s ease,box-shadow .14s ease;
+  }
+  .btn-primary:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(6,182,212,0.22);}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+  .soft-btn{
+    background:rgba(255,255,255,0.04);padding:.5rem .8rem;border-radius:10px;
+    border:1px solid rgba(255,255,255,0.04);color:#eef2ff;cursor:pointer;
+    transition:background .14s ease;
+  }
+  .soft-btn:hover{background:rgba(255,255,255,0.08);}
+  .dense-grid{display:grid;gap:1rem;grid-template-columns:repeat(1,1fr);}
+  @media(min-width:640px){.dense-grid{grid-template-columns:repeat(2,1fr);}}
+  @media(min-width:1024px){.dense-grid{grid-template-columns:repeat(3,1fr);}}
+  input[type="text"],input[type="password"],textarea{
+    background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);
+    padding:.6rem;border-radius:8px;color:#eef2ff;outline:none;
+    transition:box-shadow .12s ease,border-color .12s ease;width:100%;box-sizing:border-box;
+  }
+  input:focus,textarea:focus{box-shadow:0 6px 24px rgba(2,6,23,0.25);border-color:var(--cyan-500);}
+  .muted{color:rgba(230,238,248,0.65);}
+  .small{font-size:.92rem;}
+  .img-preview{width:100%;max-height:220px;object-fit:cover;border-radius:8px;display:block;margin-top:.5rem;}
+  .app-padding{padding:1.25rem;}
+  @media(min-width:768px){.app-padding{padding:2rem;}}
+  .toast{
+    position:fixed;bottom:1.5rem;right:1.5rem;z-index:999;
+    background:rgba(6,182,212,0.92);color:#fff;font-weight:600;
+    padding:.75rem 1.25rem;border-radius:10px;font-size:.95rem;
+    box-shadow:0 8px 30px rgba(0,0,0,0.3);
+    animation:slideUp .3s ease;
+  }
+  .toast.error{background:rgba(220,38,38,0.9);}
+  @keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+  .spinner{
+    display:inline-block;width:18px;height:18px;
+    border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;
+    border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .badge-pill{display:inline-block;padding:.25rem .75rem;border-radius:999px;font-size:.82rem;font-weight:600;background:linear-gradient(90deg,rgba(6,182,212,0.3),rgba(109,40,217,0.3));border:1px solid rgba(6,182,212,0.3);}
+</style>
+</head>
+<body class="antialiased">
+
+<div class="bg-photo" aria-hidden="true"></div>
+<div class="multi-gradient" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<!-- ══════════════════════════════════════════════════════════
+     LOGIN / REGISTER
+     ══════════════════════════════════════════════════════════ -->
+<main id="login-section" class="min-h-screen flex items-center justify-center p-6">
+  <div class="w-full max-w-lg glass p-8">
+    <div class="mb-6 text-center">
+      <h1 class="text-3xl font-extrabold text-cyan-300">🌆 Civic Sense</h1>
+      <p class="muted small mt-1">Learn. Report. Participate. Earn civic badges.</p>
+    </div>
+
+    <div id="auth-error" class="hidden mb-4 p-3 rounded-lg bg-red-900/40 text-red-300 text-sm"></div>
+
+    <label class="block mb-2 small">Username</label>
+    <input id="username" class="mb-3" type="text" placeholder="Your name" autocomplete="username" />
+
+    <label class="block mb-2 small">Password</label>
+    <input id="password" class="mb-4" type="password" placeholder="Password" autocomplete="current-password" />
+
+    <div class="flex gap-3">
+      <button id="login-btn" onclick="handleLogin()" class="btn-primary w-full">Login</button>
+      <button id="register-btn" onclick="handleRegister()" class="soft-btn w-full">Sign Up</button>
+    </div>
+    <button onclick="demoLogin()" class="soft-btn w-full mt-3 text-center">🎭 Demo Login</button>
+  </div>
+</main>
+
+<!-- ══════════════════════════════════════════════════════════
+     APP SHELL
+     ══════════════════════════════════════════════════════════ -->
+<section id="app" class="hidden">
+
+  <!-- NAV -->
+  <nav class="glass px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-3">
+      <h2 class="text-lg font-bold text-cyan-300">🌆 Civic Sense</h2>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 text-sm">
+      <button class="nav-link" onclick="showTab('home')">🏠 Home</button>
+      <button class="nav-link" onclick="showTab('missions')">🎯 Missions</button>
+      <button class="nav-link" onclick="showTab('educate')">📚 Educate</button>
+      <button class="nav-link" onclick="showTab('quiz')">🧠 Quiz</button>
+      <button class="nav-link" onclick="showTab('report')">🗺️ Report</button>
+      <button class="nav-link" onclick="showTab('subjects')">📖 Subjects</button>
+      <button class="nav-link" onclick="showTab('profile')">👤 Profile</button>
+      <button class="nav-link text-red-300" onclick="handleLogout()">Logout</button>
+    </div>
+  </nav>
+
+  <div class="app-padding space-y-6">
+
+    <!-- HOME -->
+    <section id="home" class="fade-in hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="glass p-5">
+          <h3 class="text-lg font-semibold text-cyan-300">Welcome, <span id="home-user">Friend</span> 👋</h3>
+          <p class="muted small mt-1">Do small good things. Track progress. Earn badges.</p>
+
+          <div class="mt-4">
+            <p class="small muted mb-1">Level: <strong id="home-level">1</strong></p>
+            <div class="w-full bg-white/10 h-3 rounded-full overflow-hidden">
+              <div id="home-xp-bar" class="h-3 bg-cyan-400 transition-all duration-500" style="width:0%"></div>
+            </div>
+            <p class="muted small mt-2">XP: <strong id="home-xp">0</strong></p>
+          </div>
+
+          <div class="mt-4 flex gap-3">
+            <button id="spin-btn" onclick="spinWheel()" class="btn-primary">🎡 Spin</button>
+            <button onclick="showTab('missions')" class="soft-btn">All Missions</button>
+          </div>
+
+          <div class="mt-4">
+            <h4 class="text-sm text-cyan-300 font-semibold mb-2">Badges</h4>
+            <div id="badge-container" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <div class="glass p-5 lg:col-span-2">
+          <h2 class="text-xl font-bold text-cyan-300">🔥 Featured Missions</h2>
+          <div id="home-missions" class="mt-4 dense-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MISSIONS -->
+    <section id="missions" class="hidden fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-2xl font-bold text-cyan-300">🎯 Missions — Do good, earn XP</h2>
+        <p class="muted small">Complete activities, upload proof, earn rewards.</p>
+      </div>
+      <div id="missions-container" class="dense-grid"></div>
+    </section>
+
+    <!-- EDUCATE -->
+    <section id="educate" class="hidden fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-2xl font-bold text-cyan-300">📚 Educate — Learn Civic Sense</h2>
+        <p class="muted small">Compact lessons to build civic understanding.</p>
+      </div>
+      <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <article class="glass p-5"><h3 class="text-lg font-semibold text-cyan-300">🚮 Waste Management</h3><p class="muted small mt-2">Segregation basics, composting, and responsible disposal.</p></article>
+        <article class="glass p-5"><h3 class="text-lg font-semibold text-cyan-300">🌊 Water Conservation</h3><p class="muted small mt-2">Saving water at home and in communities to preserve resources.</p></article>
+        <article class="glass p-5"><h3 class="text-lg font-semibold text-cyan-300">🌳 Green Initiatives</h3><p class="muted small mt-2">Tree planting, urban gardens, and biodiversity tips.</p></article>
+        <article class="glass p-5"><h3 class="text-lg font-semibold text-cyan-300">🤝 Respect Public Spaces</h3><p class="muted small mt-2">Use of parks, benches, and monuments — leave no trace.</p></article>
+        <article class="glass p-5"><h3 class="text-lg font-semibold text-cyan-300">💻 Digital Citizenship</h3><p class="muted small mt-2">Responsible online behaviour, reporting misinformation, etiquette.</p></article>
+        <article class="glass p-5"><h3 class="text-lg font-semibold text-cyan-300">🧑‍🤝‍🧑 Community Volunteering</h3><p class="muted small mt-2">How volunteering builds social capital and safer neighborhoods.</p></article>
+      </div>
+    </section>
+
+    <!-- QUIZ -->
+    <section id="quiz" class="hidden fade-in">
+      <h2 class="text-2xl font-bold text-cyan-300 mb-4">🧠 Civic Quiz</h2>
+      <div class="glass p-5 max-w-2xl">
+        <div id="quiz-loading" class="muted small">Loading questions…</div>
+        <div id="quiz-body" class="hidden">
+          <p id="quiz-question" class="text-lg mb-3 font-semibold"></p>
+          <div id="quiz-options" class="grid gap-3"></div>
+          <div class="mt-4 flex gap-3">
+            <button id="next-btn" onclick="nextQuestion()" class="btn-primary hidden">Next →</button>
+            <button id="restart-btn" onclick="startQuiz()" class="soft-btn hidden">↺ Restart</button>
+          </div>
+          <p id="quiz-result" class="mt-3 small"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- REPORT -->
+    <section id="report" class="hidden fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-2xl font-bold text-cyan-300">🗺️ Report Waste Issues</h2>
+        <p class="muted small">Reports are shared with the whole community.</p>
+      </div>
+      <div class="grid gap-4 lg:grid-cols-2">
+        <div class="glass p-4">
+          <label class="block small mb-2">Title</label>
+          <input id="issue-title" type="text" placeholder="Overflowing bin near central park" class="mb-3"/>
+          <label class="block small mb-2">Description</label>
+          <textarea id="issue-desc" rows="3" placeholder="Describe location & problem" class="mb-3"></textarea>
+          <label class="block small mb-2">Photo (optional)</label>
+          <input id="issue-photo" type="file" accept="image/*" class="mb-3" onchange="previewReportImage(event)">
+          <img id="issue-preview" class="img-preview hidden" alt="preview">
+          <div class="mb-4 mt-3">
+            <iframe class="w-full rounded-md h-48" loading="lazy"
+              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d31514.0377861782!2d77.58314465!3d12.9715987!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bae167b6b51b3d9%3A0xd6b8f8912c69f2a3!2sBengaluru!5e0!3m2!1sen!2sin!4v1680000000000!5m2!1sen!2sin"></iframe>
+          </div>
+          <div class="flex gap-3">
+            <button id="report-submit-btn" onclick="submitIssue()" class="btn-primary">Submit Report</button>
+            <button onclick="clearReportForm()" class="soft-btn">Clear</button>
+          </div>
+        </div>
+        <div class="glass p-4">
+          <h3 class="text-lg text-cyan-300 font-semibold mb-2">Community Reports</h3>
+          <div id="report-list" class="space-y-3 max-h-[600px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUBJECTS -->
+    <section id="subjects" class="hidden fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-2xl font-bold text-cyan-300">📖 Subjects — Civic in curriculum</h2>
+        <p class="muted small">How different subjects tie into civic sense.</p>
+      </div>
+      <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <article class="glass p-5"><h3 class="text-lg font-semibold text-cyan-300">🏛️ History</h3><p class="muted small mt-2">Learn from civic movements, constitution, rights & responsibilities.</p></article>
+        <article class="glass p-5"><h3 class="text-lg font-semibold text-cyan-300">🌍 Geography</h3><p class="muted small mt-2">Land use, urban planning, and environmental stewardship.</p></article>
+        <article class="glass p-5"><h3 class="text-lg font-semibold text-cyan-300">💰 Economics</h3><p class="muted small mt-2">Public finance, taxation, and how collective goods are funded.</p></article>
+        <article class="glass p-5"><h3 class="text-lg font-semibold text-cyan-300">🏛️ Political Science</h3><p class="muted small mt-2">How governments, voting, and civic institutions function.</p></article>
+        <article class="glass p-5"><h3 class="text-lg font-semibold text-cyan-300">🌱 Environmental Studies</h3><p class="muted small mt-2">Sustainability, conservation, and local stewardship projects.</p></article>
+        <article class="glass p-5"><h3 class="text-lg font-semibold text-cyan-300">🧑‍🤝‍🧑 Social Studies</h3><p class="muted small mt-2">Community roles, civic duties, and social responsibility.</p></article>
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="profile" class="hidden fade-in">
+      <div class="glass p-6 max-w-xl">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-xl font-bold text-cyan-300">Your Profile</h2>
+            <p class="muted small" id="profile-name">—</p>
+          </div>
+          <div class="text-right">
+            <p class="small muted">Level <strong id="level">1</strong></p>
+            <p class="small muted">XP <strong id="xp">0</strong></p>
+          </div>
+        </div>
+        <div class="w-full bg-white/10 h-3 rounded-full overflow-hidden">
+          <div id="xp-bar" class="h-3 bg-cyan-400 transition-all duration-500" style="width:0%"></div>
+        </div>
+        <p class="muted small mt-1"><span id="xp-next"></span></p>
+        <div class="mt-5">
+          <h3 class="text-sm text-cyan-300 font-semibold mb-2">🏆 Badges Earned</h3>
+          <div id="profile-badges" class="flex flex-wrap gap-2"></div>
+          <p id="no-badges" class="muted small hidden mt-2">No badges yet — complete missions to earn them!</p>
+        </div>
+        <div class="mt-5">
+          <p class="muted small">Member since: <span id="member-since">—</span></p>
+          <p class="muted small">Missions completed: <span id="missions-count">0</span></p>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- end app-padding -->
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     JAVASCRIPT
+     ══════════════════════════════════════════════════════════ -->
+<script>
+/* ──────────────────────────────────────────────────────────
+   State
+   ────────────────────────────────────────────────────────── */
+let currentUser = null; // { id, username, xp, level, badges[] }
+let quizQuestions = [];
+let qIndex = 0;
+let reportImageFile = null;
+
+/* ──────────────────────────────────────────────────────────
+   API Helper
+   ────────────────────────────────────────────────────────── */
+async function api(method, path, body = null, formData = null) {
+  const opts = {
+    method,
+    credentials: "include",
+    headers: {},
+  };
+  if (formData) {
+    opts.body = formData; // let browser set content-type with boundary
+  } else if (body) {
+    opts.headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch("/api" + path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+
+/* ──────────────────────────────────────────────────────────
+   Toast notifications
+   ────────────────────────────────────────────────────────── */
+function toast(msg, type = "success", duration = 3500) {
+  const el = document.createElement("div");
+  el.className = "toast" + (type === "error" ? " error" : "");
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), duration);
+}
+
+/* ──────────────────────────────────────────────────────────
+   Helpers
+   ────────────────────────────────────────────────────────── */
+function setText(id, v) { const el = document.getElementById(id); if (el) el.textContent = v; }
+function escapeHtml(s) { return (s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+function hideAllPages() {
+  ["home","missions","educate","quiz","report","subjects","profile"]
+    .forEach(id => { const el = document.getElementById(id); if (el) el.classList.add("hidden"); });
+}
+
+function showTab(tab) {
+  hideAllPages();
+  const el = document.getElementById(tab);
+  if (!el) return;
+  el.classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (tab === "quiz") loadQuiz();
+  if (tab === "report") loadReports();
+  if (tab === "missions") loadMissions();
+  if (tab === "profile") loadProfile();
+}
+
+function updateStatsUI(user) {
+  currentUser = { ...currentUser, ...user };
+  const xp    = currentUser.xp    || 0;
+  const level = currentUser.level || 1;
+  const pct   = (xp % 100);
+
+  setText("home-xp",    xp);
+  setText("home-level", level);
+  setText("xp",         xp);
+  setText("level",      level);
+  setText("home-user",  currentUser.username || "Friend");
+  setText("profile-name", "👋 " + (currentUser.username || "Friend"));
+  setText("xp-next",    `${100 - pct} XP to next level`);
+  document.getElementById("home-xp-bar").style.width = pct + "%";
+  document.getElementById("xp-bar").style.width       = pct + "%";
+
+  renderBadges(currentUser.badges || []);
+}
+
+function renderBadges(badges) {
+  const containers = ["badge-container", "profile-badges"];
+  containers.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = "";
+    badges.forEach(b => {
+      const span = document.createElement("span");
+      span.className = "badge-pill";
+      span.textContent = b;
+      el.appendChild(span);
+    });
+  });
+  const nb = document.getElementById("no-badges");
+  if (nb) nb.classList.toggle("hidden", badges.length > 0);
+}
+
+/* ──────────────────────────────────────────────────────────
+   Auth
+   ────────────────────────────────────────────────────────── */
+function showAuthError(msg) {
+  const el = document.getElementById("auth-error");
+  el.textContent = msg;
+  el.classList.remove("hidden");
+}
+function clearAuthError() {
+  document.getElementById("auth-error").classList.add("hidden");
+}
+function setAuthLoading(on) {
+  document.getElementById("login-btn").disabled    = on;
+  document.getElementById("register-btn").disabled = on;
+}
+
+async function handleLogin() {
+  clearAuthError();
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value;
+  if (!username || !password) return showAuthError("Please enter username and password.");
+  setAuthLoading(true);
+  try {
+    const user = await api("POST", "/auth/login", { username, password });
+    bootApp(user);
+  } catch (e) {
+    showAuthError(e.message);
+  } finally {
+    setAuthLoading(false);
+  }
+}
+
+async function handleRegister() {
+  clearAuthError();
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value;
+  if (!username || !password) return showAuthError("Please enter username and password.");
+  setAuthLoading(true);
+  try {
+    const user = await api("POST", "/auth/register", { username, password });
+    bootApp(user);
+    toast("🎉 Account created! Welcome, " + user.username);
+  } catch (e) {
+    showAuthError(e.message);
+  } finally {
+    setAuthLoading(false);
+  }
+}
+
+async function demoLogin() {
+  document.getElementById("username").value = "DemoUser";
+  document.getElementById("password").value = "demo1234";
+  await handleLogin().catch(async () => {
+    // Try to register demo user if login fails
+    await handleRegister().catch(() => {});
+  });
+}
+
+async function handleLogout() {
+  await api("POST", "/auth/logout").catch(() => {});
+  currentUser = null;
+  document.getElementById("app").classList.add("hidden");
+  document.getElementById("login-section").classList.remove("hidden");
+}
+
+function bootApp(user) {
+  currentUser = user;
+  document.getElementById("login-section").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+  updateStatsUI(user);
+  showTab("home");
+  loadHomeMissions();
+}
+
+/* ──────────────────────────────────────────────────────────
+   Missions
+   ────────────────────────────────────────────────────────── */
+async function loadMissions() {
+  const cont = document.getElementById("missions-container");
+  cont.innerHTML = '<p class="muted small col-span-3">Loading missions…</p>';
+  try {
+    const missions = await api("GET", "/missions");
+    renderMissions(missions, "missions-container", true);
+  } catch (e) {
+    cont.innerHTML = `<p class="muted small text-red-400">Could not load missions: ${escapeHtml(e.message)}</p>`;
+  }
+}
+
+async function loadHomeMissions() {
+  const cont = document.getElementById("home-missions");
+  if (!cont) return;
+  try {
+    const missions = await api("GET", "/missions");
+    renderMissions(missions.slice(0, 6), "home-missions", false);
+  } catch (e) {
+    cont.innerHTML = '<p class="muted small">Could not load missions.</p>';
+  }
+}
+
+function renderMissions(missions, containerId, withProof) {
+  const cont = document.getElementById(containerId);
+  if (!cont) return;
+  cont.innerHTML = "";
+  missions.forEach(m => {
+    const card = document.createElement("div");
+    card.className = "glass p-4 flex gap-3 items-start";
+    card.innerHTML = `
+      <img src="${escapeHtml(m.icon)}" alt="" class="w-12 h-12 rounded-md object-cover flex-shrink-0">
+      <div class="flex-1 min-w-0">
+        <div class="flex justify-between items-start gap-2">
+          <h4 class="text-sm text-cyan-300 font-semibold">${escapeHtml(m.title)}${m.done ? " ✅" : ""}</h4>
+          <span class="small muted whitespace-nowrap">+${m.xp} XP</span>
+        </div>
+        <p class="muted small mt-1">${escapeHtml(m.desc)}</p>
+        ${withProof ? renderMissionAction(m) : ""}
+      </div>
+    `;
+    cont.appendChild(card);
+  });
+}
+
+function renderMissionAction(m) {
+  if (m.done) {
+    return `<p class="muted small mt-2">✅ Completed ${m.completedAt ? new Date(m.completedAt).toLocaleDateString() : ""}</p>`;
+  }
+  return `
+    <div class="mt-3">
+      <input type="file" id="proof-${m.id}" accept="image/*" class="mb-2 text-sm">
+      <br>
+      <button class="btn-primary mt-2 text-sm" onclick="submitProof(${m.id})">Submit Proof</button>
+    </div>
+  `;
+}
+
+async function submitProof(missionId) {
+  const input = document.getElementById(`proof-${missionId}`);
+  if (!input || !input.files || !input.files.length)
+    return toast("Please upload a proof image first.", "error");
+
+  const fd = new FormData();
+  fd.append("proof", input.files[0]);
+
+  try {
+    const res = await api("POST", `/missions/${missionId}/complete`, null, fd);
+    if (res.alreadyDone) return toast("You already completed this mission!", "error");
+
+    currentUser.xp     = res.newXp;
+    currentUser.level  = res.newLevel;
+    if (res.newBadges?.length) {
+      currentUser.badges = [...(currentUser.badges || []), ...res.newBadges];
+      res.newBadges.forEach(b => toast(`🏅 New badge: ${b}!`));
+    }
+    updateStatsUI(currentUser);
+    toast(`🎉 Mission done! +${res.xpEarned} XP`);
+    loadMissions();
+    loadHomeMissions();
+  } catch (e) {
+    toast(e.message, "error");
+  }
+}
+
+/* ──────────────────────────────────────────────────────────
+   Spin
+   ────────────────────────────────────────────────────────── */
+async function spinWheel() {
+  const btn = document.getElementById("spin-btn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Spinning…';
+  try {
+    const res = await api("POST", "/user/spin");
+    currentUser.xp    = res.newXp;
+    currentUser.level = res.newLevel;
+    if (res.newBadges?.length) {
+      currentUser.badges = [...(currentUser.badges || []), ...res.newBadges];
+      res.newBadges.forEach(b => toast(`🏅 New badge: ${b}!`));
+    }
+    updateStatsUI(currentUser);
+    toast(`🎁 Spin earned +${res.reward} XP!`);
+  } catch (e) {
+    toast(e.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = "🎡 Spin";
+  }
+}
+
+/* ──────────────────────────────────────────────────────────
+   Quiz
+   ────────────────────────────────────────────────────────── */
+async function loadQuiz() {
+  const loading = document.getElementById("quiz-loading");
+  const body    = document.getElementById("quiz-body");
+  loading.classList.remove("hidden");
+  body.classList.add("hidden");
+  try {
+    quizQuestions = await api("GET", "/quiz");
+    loading.classList.add("hidden");
+    body.classList.remove("hidden");
+    startQuiz();
+  } catch (e) {
+    loading.textContent = "Could not load quiz: " + e.message;
+  }
+}
+
+function startQuiz() {
+  qIndex = 0;
+  document.getElementById("restart-btn").classList.add("hidden");
+  showQuestion();
+}
+
+function showQuestion() {
+  if (qIndex >= quizQuestions.length) {
+    document.getElementById("quiz-question").textContent = "🎉 Quiz complete!";
+    document.getElementById("quiz-options").innerHTML = "";
+    document.getElementById("next-btn").classList.add("hidden");
+    document.getElementById("restart-btn").classList.remove("hidden");
+    document.getElementById("quiz-result").textContent = "";
+    return;
+  }
+  const q = quizQuestions[qIndex];
+  setText("quiz-question", q.q);
+  setText("quiz-result", "");
+  const opts = document.getElementById("quiz-options");
+  opts.innerHTML = "";
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement("button");
+    btn.className = "soft-btn w-full text-left";
+    btn.textContent = opt;
+    btn.onclick = () => selectAnswer(i, q.idx);
+    opts.appendChild(btn);
+  });
+  document.getElementById("next-btn").classList.add("hidden");
+}
+
+async function selectAnswer(selectedIndex, questionIdx) {
+  // Disable all option buttons
+  document.querySelectorAll("#quiz-options button").forEach(b => b.disabled = true);
+  try {
+    const res = await api("POST", "/quiz/answer", { questionIdx, selectedOption: selectedIndex });
+    const resultEl = document.getElementById("quiz-result");
+    if (res.correct) {
+      resultEl.textContent = `✅ Correct! +${res.xpEarned} XP`;
+      resultEl.style.color = "#4ade80";
+      currentUser.xp    = res.newXp;
+      currentUser.level = res.newLevel;
+      if (res.newBadges?.length) {
+        currentUser.badges = [...(currentUser.badges || []), ...res.newBadges];
+        res.newBadges.forEach(b => toast(`🏅 New badge: ${b}!`));
+      }
+      updateStatsUI(currentUser);
+    } else {
+      resultEl.textContent = "❌ Incorrect. Try again next time!";
+      resultEl.style.color = "#f87171";
+    }
+    document.getElementById("next-btn").classList.remove("hidden");
+  } catch (e) {
+    toast(e.message, "error");
+  }
+}
+
+function nextQuestion() {
+  qIndex++;
+  showQuestion();
+}
+
+/* ──────────────────────────────────────────────────────────
+   Reports
+   ────────────────────────────────────────────────────────── */
+let reportPreviewUrl = null;
+
+function previewReportImage(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  reportPreviewUrl = URL.createObjectURL(file);
+  const img = document.getElementById("issue-preview");
+  img.src = reportPreviewUrl;
+  img.classList.remove("hidden");
+}
+
+function clearReportForm() {
+  document.getElementById("issue-title").value = "";
+  document.getElementById("issue-desc").value  = "";
+  document.getElementById("issue-photo").value = "";
+  const img = document.getElementById("issue-preview");
+  img.src = ""; img.classList.add("hidden");
+  reportPreviewUrl = null;
+}
+
+async function submitIssue() {
+  const title = document.getElementById("issue-title").value.trim();
+  const desc  = document.getElementById("issue-desc").value.trim();
+  if (!title || !desc) return toast("Please fill in title and description.", "error");
+
+  const btn = document.getElementById("report-submit-btn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Submitting…';
+
+  const fd = new FormData();
+  fd.append("title", title);
+  fd.append("description", desc);
+  const photoInput = document.getElementById("issue-photo");
+  if (photoInput.files[0]) fd.append("photo", photoInput.files[0]);
+
+  try {
+    await api("POST", "/reports", null, fd);
+    toast("✅ Report submitted — thank you!");
+    clearReportForm();
+    loadReports();
+  } catch (e) {
+    toast(e.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Submit Report";
+  }
+}
+
+async function loadReports() {
+  const list = document.getElementById("report-list");
+  if (!list) return;
+  list.innerHTML = '<p class="muted small">Loading reports…</p>';
+  try {
+    const reports = await api("GET", "/reports");
+    if (!reports.length) {
+      list.innerHTML = '<p class="muted small">No reports yet — be the first to report an issue.</p>';
+      return;
+    }
+    list.innerHTML = "";
+    reports.forEach(r => {
+      const div = document.createElement("div");
+      div.className = "glass p-3 flex gap-3";
+      div.innerHTML = `
+        ${r.photoUrl
+          ? `<img src="${escapeHtml(r.photoUrl)}" class="w-28 h-20 object-cover rounded-md flex-shrink-0">`
+          : `<div class="w-28 h-20 bg-white/5 rounded-md flex items-center justify-center muted small flex-shrink-0">No photo</div>`}
+        <div class="flex-1 min-w-0">
+          <h4 class="text-sm font-semibold text-cyan-300">${escapeHtml(r.title)}</h4>
+          <p class="muted small mt-1 truncate">${escapeHtml(r.description)}</p>
+          <small class="muted small">🕒 ${new Date(r.created_at).toLocaleString()} · by ${escapeHtml(r.username)}</small>
+        </div>
+      `;
+      list.appendChild(div);
+    });
+  } catch (e) {
+    list.innerHTML = `<p class="muted small text-red-400">Could not load reports: ${escapeHtml(e.message)}</p>`;
+  }
+}
+
+/* ──────────────────────────────────────────────────────────
+   Profile
+   ────────────────────────────────────────────────────────── */
+async function loadProfile() {
+  try {
+    const profile = await api("GET", "/user/profile");
+    currentUser = { ...currentUser, ...profile };
+    updateStatsUI(currentUser);
+    setText("member-since", new Date(profile.created_at).toLocaleDateString());
+    setText("missions-count", profile.missions || 0);
+  } catch (e) {
+    toast(e.message, "error");
+  }
+}
+
+/* ──────────────────────────────────────────────────────────
+   Init — check session on page load
+   ────────────────────────────────────────────────────────── */
+window.addEventListener("DOMContentLoaded", async () => {
+  try {
+    const user = await api("GET", "/auth/me");
+    bootApp(user);
+  } catch {
+    // Not logged in — show login screen (already visible by default)
+  }
+});
+</script>
+</body>
+</html>
